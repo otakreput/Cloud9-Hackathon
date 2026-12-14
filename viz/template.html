@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VALORANT data overview</title>
+<style>
+:root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--s1:#257de0;--s2:#f47230}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--s1:#338ced;--s2:#e76624}}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:var(--page);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:auto}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 12px}h3{font-size:14px;margin:0 0 2px}
+p{color:var(--ink2);margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--grid);border-radius:8px;padding:16px;min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}
+.kpi b{display:block;font-size:28px;font-weight:600}.kpi span{color:var(--ink2)}
+.row{display:grid;grid-template-columns:130px 1fr 72px;gap:8px;align-items:center;padding:2px 0}
+.row:hover{background:var(--grid)}
+.lab{overflow-wrap:anywhere}.val{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.bar{height:12px;background:var(--s1);border-radius:0 4px 4px 0;min-width:1px}
+.stack{display:flex;gap:2px;height:14px}.stack i{display:block;height:100%}
+.legend{display:flex;gap:16px;color:var(--ink2);margin:6px 0}.legend i{display:inline-block;width:10px;height:10px;margin-right:6px}
+.heat canvas{width:100%;max-height:340px;object-fit:contain}
+details{margin-top:8px;color:var(--ink2)}table{border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:2px 10px;text-align:right}td:first-child,th:first-child{text-align:left}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);padding:4px 8px;border-radius:4px;display:none;font-size:12px;z-index:9}
+</style>
+</head>
+<body>
+<main>
+<h1>VALORANT match data, 2025 to 2026</h1>
+<p id="sub"></p>
+<div class="kpis" id="kpis"></div>
+<h2>Match feeds (val/)</h2>
+<div class="grid" id="feed"></div>
+<h2>Ability supplements (val-ability-supplements/)</h2>
+<div class="grid" id="supp"></div>
+<h2>Where abilities are cast from</h2>
+<p>Caster position, one square per cell, north up. Darker (light theme) or brighter (dark theme) means more casts; log scale, each map scaled to its own busiest cell. Only casts with quality "ok".</p>
+<div class="grid" id="heat"></div>
+</main>
+<div id="tip"></div>
+<script>
+const D = __DATA__;
+const fmt = n => n.toLocaleString("en-GB");
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const tip = document.getElementById("tip");
+const hover = (node, text) => {
+  node.addEventListener("mousemove", ev => { tip.textContent = text; tip.style.display = "block"; tip.style.left = Math.min(ev.clientX + 12, innerWidth - 260) + "px"; tip.style.top = ev.clientY + 12 + "px"; });
+  node.addEventListener("mouseleave", () => tip.style.display = "none");
+};
+function table(head, rows) {
+  const d = el("details"); d.append(el("summary", "", "Table"));
+  const t = el("table");
+  [head, ...rows].forEach((r, i) => { const tr = el("tr"); r.forEach(v => tr.append(el(i ? "td" : "th", "", typeof v === "number" ? fmt(v) : v))); t.append(tr); });
+  d.append(t); return d;
+}
+function card(parent, title, note) {
+  const c = el("div", "card"); c.append(el("h3", "", title)); if (note) c.append(el("p", "", note));
+  document.getElementById(parent).append(c); return c;
+}
+function bars(parent, title, note, rows) {
+  const c = card(parent, title, note), max = Math.max(...rows.map(r => r[1])), total = rows.reduce((a, r) => a + r[1], 0);
+  rows.forEach(([k, v]) => {
+    const row = el("div", "row"), track = el("div"), bar = el("div", "bar");
+    bar.style.width = v / max * 100 + "%"; track.append(bar);
+    row.append(el("span", "lab", k || "(no name)"), track, el("span", "val", fmt(v)));
+    hover(row, `${k}: ${fmt(v)} (${(v / total * 100).toFixed(1)}% of shown)`); c.append(row);
+  });
+  c.append(table(["Item", "Count"], rows));
+}
+
+document.getElementById("sub").textContent =
+  `Built from every feed in val/ and ${fmt(D.notes.supp)} supplement files. Results cover finished maps in series GRID marks valid ` +
+  `(${D.notes.invalid} invalid feed sessions left out of results; ${D.notes.failed} files failed to read).`;
+for (const [k, v] of Object.entries(D.kpi)) { const c = el("div", "card kpi"); c.append(el("b", "", fmt(v)), el("span", "", k)); document.getElementById("kpis").append(c); }
+
+bars("feed", "Maps played per month", "", D.months);
+bars("feed", "Maps by map name", "", D.maps);
+
+const side = card("feed", "Round wins by side", "Share of rounds won by attackers and defenders on each map");
+const leg = el("div", "legend");
+[["Attack", "--s1"], ["Defence", "--s2"]].forEach(([n, c]) => { const s = el("span"), i = el("i"); i.style.background = `var(${c})`; s.append(i, n); leg.append(s); });
+side.append(leg);
+D.sides.forEach(([m, a, d]) => {
+  const row = el("div", "row"), st = el("div", "stack"), pa = a / (a + d) * 100;
+  [["--s1", pa], ["--s2", 100 - pa]].forEach(([c, w]) => { const i = el("i"); i.style.background = `var(${c})`; i.style.width = w + "%"; st.append(i); });
+  row.append(el("span", "lab", m), st, el("span", "val", `${pa.toFixed(1)}% atk`));
+  hover(row, `${m}: attack ${fmt(a)}, defence ${fmt(d)} rounds`); side.append(row);
+});
+side.append(table(["Map", "Attack wins", "Defence wins"], D.sides));
+
+bars("feed", "Map length", "Total rounds in a map; above 24 is overtime", D.rounds.map(([k, v]) => [`${k} rounds`, v]));
+bars("feed", "Agent picks", "One per player per map", D.agents);
+bars("feed", "Most common feed events", "Raw counts, including rolled-back and invalid games", D.events);
+
+bars("supp", "Casts by slot", "PASSIVE is not listed in the supplement's README", D.slot);
+bars("supp", "Position quality", "Only use the estimated position when ok", D.quality);
+bars("supp", "Also in the match feed?", "", D.in_grid);
+bars("supp", "Movement sampling rate", "Number of series; 1 Hz positions are much rougher", D.rate);
+bars("supp", "Top 20 abilities", "", D.ability);
+
+const ramp = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"];
+const dark = matchMedia("(prefers-color-scheme: dark)");
+const draws = D.heat.map(h => {
+  const c = card("heat", h.map, `${fmt(h.n)} casts`); c.classList.add("heat");
+  const cv = el("canvas"), S = 6; cv.width = h.w * S; cv.height = h.h * S; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", `Cast position heatmap for ${h.map}`); c.append(cv);
+  const max = Math.max(...h.cells.map(x => x[2])), at = new Map(h.cells.map(([x, y, v]) => [x + "," + y, v]));
+  cv.addEventListener("mousemove", ev => {
+    const r = cv.getBoundingClientRect(), k = Math.min(r.width / cv.width, r.height / cv.height);
+    const x = Math.floor((ev.clientX - r.left - (r.width - cv.width * k) / 2) / k / S), y = Math.floor((ev.clientY - r.top - (r.height - cv.height * k) / 2) / k / S);
+    tip.textContent = `${fmt(at.get(x + "," + y) || 0)} casts in this cell`; tip.style.display = "block"; tip.style.left = ev.clientX + 12 + "px"; tip.style.top = ev.clientY + 12 + "px";
+  });
+  cv.addEventListener("mouseleave", () => tip.style.display = "none");
+  return () => {
+    const g = cv.getContext("2d"), cols = dark.matches ? [...ramp].reverse() : ramp;
+    g.clearRect(0, 0, cv.width, cv.height);
+    h.cells.forEach(([x, y, v]) => { g.fillStyle = cols[Math.min(6, Math.floor(Math.log(v + 1) / Math.log(max + 1) * 7))]; g.fillRect(x * S, y * S, S, S); });
+  };
+});
+const drawAll = () => draws.forEach(f => f());
+dark.addEventListener("change", drawAll); drawAll();
+</script>
+</body>
+</html>
