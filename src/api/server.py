@@ -116,6 +116,24 @@ def model_results() -> dict[str, Any]:
         return json.load(f)
 
 
+@app.get("/utility-placement")
+def utility_placement() -> dict[str, Any]:
+    path = OUTPUTS_DIR / "utility_placement.json"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="utility_placement.json not found")
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+@app.get("/op-timing")
+def op_timing() -> dict[str, Any]:
+    path = OUTPUTS_DIR / "op_timing_and_self_scouting.json"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="op_timing_and_self_scouting.json not found")
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
 @app.get("/spatial-baseline/{map_name}/{side}")
 def spatial_baseline(map_name: str, side: str, team_id: str | None = None) -> dict[str, Any]:
     _, spatial_model, _ = _load_models()

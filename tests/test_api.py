@@ -21,6 +21,14 @@ def test_health_and_static_endpoints():
     assert r_mod.status_code == 200
     assert "models" in r_mod.json()
 
+    r_util = client.get("/utility-placement")
+    assert r_util.status_code == 200
+    assert "team_utility_tendencies" in r_util.json()
+
+    r_time = client.get("/op-timing")
+    assert r_time.status_code == 200
+    assert "cloud9_self_scouting" in r_time.json()
+
 
 def test_simulate_round_pistol_vs_full_buy():
     pistol_payload = {

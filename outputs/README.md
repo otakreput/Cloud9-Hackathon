@@ -35,6 +35,17 @@ Trained on 2025 matches and evaluated on a strict 2026 temporal holdout (`2.864%
 ### `sample_monte_carlo.json` — Example Simulation Output
 Sample output from `SpatialOpDangerModel.simulate_round_danger()` showing the exact payload shape for `position_danger_grid`, `sightline_danger_grid`, `expected_ops`, `p_at_least_one_op`, and `top_hotspots`.
 
+### `utility_placement.json` — Placeable-First Utility Placement Engine
+- `categories_priority`: `["placeable", "recon", "smoke", "stall", "flash"]`
+- `global_heatmaps[map][side][category]`: `64×64` spatial density grids.
+- `team_utility_tendencies`: Top tendencies with hard evidence (`rounds_used`, `total_rounds`, `frequency`, `evidence_text`, e.g., *"G2 Esports uses turret (placeable) at Zone (26, 18) in 41/42 rounds (98%) on icebox (defender)"*).
+
+### `op_timing_and_self_scouting.json` — `0–20s / 20–40s / 40s+` Op Angles & Cloud9 Self-Scouting
+- `global_timing_grids[map][side][bucket]`: `64×64` Op angle grids for `"0-20s"`, `"20-40s"`, `"40s+"`.
+- `team_op_timing_profiles`: Per-team Op kill timing breakdown (`pct_0_20s`, `pct_20_40s`, `pct_40s_plus`, `counts`).
+- `cloud9_self_scouting`: Cloud9 (`79`) & Cloud9 GC (`3429`) Op timing & predictable utility habits.
+- `anti_strat_targets`: Top opponent `placeable` utility tendencies for Cloud9 anti-stratting.
+
 ---
 
 ## 2. Live Interactive API (`models/` + FastAPI)
