@@ -1,0 +1,108 @@
+import { useEffect, useRef, useState } from 'react'
+import { Estimate, Icon, Popover, SampleSize } from './Controls'
+import { paintMap } from './lib/paint'
+import { credit, percent } from './lib/view'
+import type { Index, Scenario } from './lib/types'
+
+interface MapProps { map: string; scenario: Scenario; low: boolean; small?: boolean }
+
+export function Heatmap({ map, scenario, low, small = false }: MapProps) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const target = canvas.current!
+    const image = new Image()
+    delete target.dataset.rendered
+    image.onload = () => {
+      paintMap(target, image, scenario, low, small)
+      target.dataset.rendered = map
+    }
+    image.src = '/assets/maps/' + map + '.png'
+    return () => { image.onload = null }
+  }, [map, scenario, low, small])
+  const size = small ? 176 : 1120
+  return <canvas ref={canvas} id={small ? undefined : 'scout-map'} width={size} height={size}
+    aria-hidden={small} aria-label={map + ' Operator positions and sightlines'}/>
+}
+
+function MapRail({ maps, current, select }: { maps: Index['maps']; current: string; select: (id: string) => void }) {
+  const rail = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const row = rail.current!
+    const active = row.querySelector<HTMLElement>('[aria-current="true"]')!
+    const offset = active.offsetLeft
+    if (offset < row.scrollLeft || offset + active.offsetWidth > row.scrollLeft + row.clientWidth) {
+      row.scrollLeft = offset - (row.clientWidth - active.offsetWidth) / 2
+    }
+  }, [current])
+  return <nav aria-label="Maps" className="map-rail">
+    <button className="rail-arrow" aria-label="Previous maps" onClick={() => rail.current?.scrollBy({ left: -312 })}><Icon name="left"/></button>
+    <div ref={rail} className="rail-track">
+      {maps.map(map => <button key={map.id} aria-current={current === map.id}
+        onClick={() => select(map.id)} style={{ backgroundImage: 'url(/assets/tabs/' + map.id + '.png)' }}>
+        <span>{map.name}</span>
+      </button>)}
+    </div>
+    <button className="rail-arrow" aria-label="Next maps" onClick={() => rail.current?.scrollBy({ left: 312 })}><Icon name="right"/></button>
+  </nav>
+}
+
+function SampleNote() {
+  const [show, setShow] = useState(false)
+  return <div className="sample-info">
+    <button className="sample-note" aria-expanded={show} onClick={() => setShow(!show)}>Sample data, positions not aligned</button>
+    {show && <Popover close={() => setShow(false)} className="method">
+      <strong>Reading this sample</strong>
+      <p>All circuits and seasons are combined. The map shows league positions. Team views use the opponent’s kill counts where available.</p>
+      <p>Map coordinates are unavailable. The glow and sightline traces show patterns in the grid and may fall outside the map.</p>
+      <p>Opening, mid-round and post-plant use the first 20 seconds, the next 20 and the remaining time. Plant times are unavailable.</p>
+      <p>Items marked <Estimate/> use estimates or placeholders. Player win rates use the overall full-buy rate. Agent win rates use a neutral placeholder.</p>
+    </Popover>}
+  </div>
+}
+
+interface StageProps {
+  map: Index['maps'][number]
+  index: Index
+  scenario: Scenario
+  subtitle: string
+  simulated: boolean
+  spot?: number
+  inspect: (spot: number) => void
+  select: (id: string) => void
+}
+
+export default function Stage({ map, index, scenario, subtitle, select, simulated, spot, inspect }: StageProps) {
+  return <main className="stage" id="map-view">
+    <div className="stage-heading">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <h1>{map.name}</h1>
+        <div className="scenario-size"><SampleSize n={scenario.n} min={index.min_n} unit={simulated ? 'draws' : 'Op kills'}/>{scenario.est && <Estimate/>}</div>
+      </div>
+      <p aria-live="polite">{subtitle}</p>
+    </div>
+    <div className="plot">
+      <div className="board">
+        <Heatmap map={map.id} scenario={scenario} low={scenario.n < index.min_n}/>
+        {scenario.hotspots.map(({ u, v, share, n, callout }, i) =>
+          <button key={i} type="button" className={'hotspot' + (u > .55 ? ' left-tip' : '') + (v < .32 ? ' under-tip' : '')}
+            aria-pressed={spot === i} aria-label={(callout ?? 'Zone') + ', ' + percent(share) + ' of Op kills, n ' + n}
+            style={{ left: u * 100 + '%', top: v * 100 + '%' }}
+            onClick={() => inspect(i)}>
+            <span className="target-ring"/>
+            <span className="spot-tip" role="tooltip">
+              <strong>{callout ?? 'Zone'} {scenario.est && <Estimate/>}</strong>
+              <span>{percent(share)} of Op kills</span>
+              <SampleSize n={n} min={index.min_n}/>
+              <span className="spot-link">Show counter-Op advice <Icon name="right" size={13}/></span>
+            </span>
+          </button>)}
+      </div>
+    </div>
+    <div className="map-info">
+      <div className="legend"><span>{simulated ? 'Simulated danger' : 'Op kill density'}</span><i/><div className="flex justify-between"><span>Low</span><span>High</span></div></div>
+      {index.sample && <SampleNote/>}
+    </div>
+    <MapRail maps={index.maps} current={map.id} select={select}/>
+    <footer>{credit}</footer>
+  </main>
+}

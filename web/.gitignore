@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-ssr/
+*.log
+*.local
+.vscode/
+.idea/workspace.xml
+.DS_Store
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
