@@ -1,0 +1,30 @@
+body:has(dialog[open]) { overflow: hidden; }
+.profile { margin: auto; width: min(94vw, 540px); max-height: 92dvh; background: var(--panel); color: var(--text); border: 1px solid #3e4657; border-radius: 12px; }
+.profile::backdrop { background: rgb(6 8 13 / .78); }
+.profile>div { padding: 0 22px 24px; }
+.profile-title { display: flex; align-items: center; gap: 14px; padding: 12px 0; position: sticky; top: 0; z-index: 2; background: var(--panel); }
+.profile-title span { color: var(--muted); }
+.profile-title h2 { font-size: 1.875rem; }
+.profile-title button { margin-left: auto; padding: 9px; border-radius: 6px; }
+.profile-title button:hover { background: var(--panel2); }
+.profile-notice { margin: 0 0 18px; font-size: .8125rem; color: var(--muted); }
+.profile section { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.profile .series-key .n { margin: 0; }
+.profile .buy-chart { height: 90px; }
+.timing, .profile-spots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; font-size: .8125rem; color: var(--muted); }
+.timing>div { padding: 8px 12px; background: var(--panel2); border-radius: 6px; }
+.timing strong { color: var(--text); font: 700 1.625rem/1.3 var(--display); display: block; }
+.profile-spots strong { color: var(--text); font-weight: 600; }
+.spot-preview { position: relative; width: 66px; margin-bottom: 6px; }
+.spot-preview i { position: absolute; width: 9px; height: 9px; transform: translate(-50%, -50%); background: #fde68a; border-radius: 50%; box-shadow: 0 0 7px 4px #f0454b; }
+.driver-help { font-size: .8125rem; color: var(--muted); }
+.driver { display: flex; gap: 10px; align-items: center; font-size: .8125rem; margin-top: 7px; }
+.driver i { margin-left: auto; width: 38%; background: var(--line); }
+.driver b { display: block; height: 5px; background: var(--red); }
+@media (max-width: 480px) {
+  .profile>div { padding-inline: 14px; }
+  .timing>div { padding: 8px 6px; }
+  .timing, .profile-spots { gap: 6px; font-size: .75rem; }
+  .timing .estimate { display: block; width: fit-content; }
+  .timing .small-n { flex-wrap: wrap; }
+}

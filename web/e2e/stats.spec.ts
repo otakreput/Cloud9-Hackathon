@@ -1,0 +1,23 @@
+import { test, expect } from '@playwright/test'
+
+test('independent panels, statistics modes and sortable tables', async ({ page }) => {
+  await page.goto('/')
+  const stats = page.getByRole('complementary', { name: 'Stats', exact: true })
+  await stats.getByRole('button', { name: 'Hide stats' }).click()
+  await expect(page.getByRole('heading', { name: 'Op buys by round' })).toBeHidden()
+  await page.getByRole('button', { name: 'Show stats' }).click()
+  const table = stats.getByRole('table', { name: 'Op players' })
+  const first = table.locator('tbody tr').first()
+  const initial = await first.textContent()
+  await table.getByRole('button', { name: 'Op %' }).click()
+  await expect(first).not.toHaveText(initial!)
+  const before = await table.getByRole('row').count()
+  await stats.getByRole('checkbox').uncheck()
+  expect(await table.getByRole('row').count()).toBeGreaterThan(before)
+  await stats.getByRole('button', { name: 'Overview' }).click()
+  await expect(stats.getByText('Round win by side')).toBeVisible()
+  const agents = stats.getByRole('table', { name: 'Agent statistics' })
+  await agents.getByRole('button', { name: 'Agent' }).click()
+  await expect(agents.locator('th').first()).toHaveAttribute('aria-sort', 'ascending')
+  await expect(stats.getByRole('table', { name: 'Team statistics' })).toBeVisible()
+})
