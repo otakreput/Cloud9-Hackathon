@@ -55,6 +55,40 @@ class RoundSimRequest(BaseModel):
     players: list[PlayerInput] = Field(min_length=1, max_length=5)
 
 
+class SetPlayRequest(BaseModel):
+    opponent_team: str
+    map: str
+    side: str = Field(pattern="^(attack|defense)$")
+    round_state: str = Field(pattern="^(eco|gun|ultimate-ready)$")
+    top_k: int = Field(default=5, ge=1, le=10)
+
+
+class MovementRequest(BaseModel):
+    map: str
+    side: str = Field(pattern="^(attacker|defender)$")
+    elapsed_s: float = Field(ge=0.0, le=140.0)
+    agents: list[str] = Field(min_length=1, max_length=5)
+    team_id: str | None = None
+
+
+@lru_cache(maxsize=1)
+def _load_movement_model() -> Any:
+    path = MODELS_DIR / "movement_model.pkl"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="movement_model.pkl not found")
+    with open(path, "rb") as f:
+        return pickle.load(f)
+
+
+@lru_cache(maxsize=1)
+def _load_setplay_recommender() -> Any:
+    path = MODELS_DIR / "setplay_recommender.pkl"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="setplay_recommender.pkl not found")
+    with open(path, "rb") as f:
+        return pickle.load(f)
+
+
 @lru_cache(maxsize=1)
 def _load_models() -> tuple[dict[str, Any], Any, Any]:
     # Compatibility shim for Kaggle scikit-learn 1.6.x -> local 1.10.x ColumnTransformer pickles
@@ -234,3 +268,29 @@ def simulate_round(req: RoundSimRequest) -> dict[str, Any]:
     )
 
     return {"players": player_results, "simulation": sim}
+
+
+@app.post("/recommend-setplays")
+def recommend_setplays(req: SetPlayRequest) -> dict[str, Any]:
+    rec = _load_setplay_recommender()
+    return rec.recommend(
+        opponent_team=req.opponent_team,
+        map_name=req.map,
+        side=req.side,
+        round_state=req.round_state,
+        top_k=req.top_k,
+    )
+
+
+@app.post("/predict-positions")
+def predict_positions(req: MovementRequest) -> dict[str, Any]:
+    model = _load_movement_model()
+    if req.map.lower() not in model.map_bounds:
+        raise HTTPException(status_code=404, detail=f"Unknown map: {req.map}")
+    return model.predict_positions(
+        map_name=req.map,
+        side=req.side,
+        elapsed_s=req.elapsed_s,
+        agents=req.agents,
+        team_id=req.team_id,
+    )
