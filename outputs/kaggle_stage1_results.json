@@ -1,0 +1,187 @@
+{
+  "xgb_device": "cuda",
+  "xgb_best_params": {
+    "subsample": 0.85,
+    "n_estimators": 800,
+    "min_child_weight": 5,
+    "max_depth": 6,
+    "learning_rate": 0.02,
+    "colsample_bytree": 0.7
+  },
+  "models": {
+    "logistic_regression": {
+      "pr_auc": 0.6947822863939525,
+      "roc_auc": 0.9688675215801678,
+      "brier_score": 0.017918272009385897,
+      "ece": 0.0027996083093140005,
+      "reliability_curve": [
+        {
+          "mean_pred": 4.64516579396293e-06,
+          "frac_pos": 0.0
+        },
+        {
+          "mean_pred": 3.76617863997414e-05,
+          "frac_pos": 0.00011123470522803115
+        },
+        {
+          "mean_pred": 0.00012897643347708107,
+          "frac_pos": 0.00011122233344455567
+        },
+        {
+          "mean_pred": 0.00029588841674911277,
+          "frac_pos": 0.0005561735261401557
+        },
+        {
+          "mean_pred": 0.0006005358082322601,
+          "frac_pos": 0.0005561116672227783
+        },
+        {
+          "mean_pred": 0.0012029147249916316,
+          "frac_pos": 0.002224694104560623
+        },
+        {
+          "mean_pred": 0.0025421062498943003,
+          "frac_pos": 0.005116796440489433
+        },
+        {
+          "mean_pred": 0.00665183568149639,
+          "frac_pos": 0.007785563341118897
+        },
+        {
+          "mean_pred": 0.025529165034701994,
+          "frac_pos": 0.023025583982202447
+        },
+        {
+          "mean_pred": 0.32823191118280004,
+          "frac_pos": 0.3178734289845401
+        }
+      ]
+    },
+    "lightgbm_calibrated": {
+      "pr_auc": 0.775572068472082,
+      "roc_auc": 0.9831755636063517,
+      "brier_score": 0.014179427954987684,
+      "ece": 0.0032445245415969096,
+      "reliability_curve": [
+        {
+          "mean_pred": 0.0,
+          "frac_pos": 0.0
+        },
+        {
+          "mean_pred": 0.00022056785796710686,
+          "frac_pos": 0.00047458029305333095
+        },
+        {
+          "mean_pred": 0.001280731517491885,
+          "frac_pos": 0.0013250433187238814
+        },
+        {
+          "mean_pred": 0.004715468647648605,
+          "frac_pos": 0.007462686567164179
+        },
+        {
+          "mean_pred": 0.011899099423117145,
+          "frac_pos": 0.016068326577880716
+        },
+        {
+          "mean_pred": 0.31211617175254625,
+          "frac_pos": 0.33698079499776684
+        }
+      ]
+    },
+    "xgboost_gpu_tuned_calibrated": {
+      "pr_auc": 0.783979333137042,
+      "roc_auc": 0.9839043367902126,
+      "brier_score": 0.01397128306781264,
+      "ece": 0.0033224392371483088,
+      "reliability_curve": [
+        {
+          "mean_pred": 0.0,
+          "frac_pos": 0.0
+        },
+        {
+          "mean_pred": 0.0003117206889729743,
+          "frac_pos": 0.00041919932928107315
+        },
+        {
+          "mean_pred": 0.0013462601308173606,
+          "frac_pos": 0.0024114264514932295
+        },
+        {
+          "mean_pred": 0.003996771821688683,
+          "frac_pos": 0.004792551006435711
+        },
+        {
+          "mean_pred": 0.01230914756749285,
+          "frac_pos": 0.01860523984305784
+        },
+        {
+          "mean_pred": 0.3212195979016331,
+          "frac_pos": 0.3445195281181995
+        }
+      ]
+    }
+  },
+  "global_shap_top15": [
+    {
+      "feature": "num__agent_op_rate_prior",
+      "mean_abs_shap": 1.0964215993881226
+    },
+    {
+      "feature": "num__player_map_side_op_rate_prior",
+      "mean_abs_shap": 0.7470247149467468
+    },
+    {
+      "feature": "num__team_total_money",
+      "mean_abs_shap": 0.6324594020843506
+    },
+    {
+      "feature": "num__team_carried_ops",
+      "mean_abs_shap": 0.5735129714012146
+    },
+    {
+      "feature": "num__player_op_rate_prior",
+      "mean_abs_shap": 0.5135204792022705
+    },
+    {
+      "feature": "num__money_pre_buy",
+      "mean_abs_shap": 0.38901472091674805
+    },
+    {
+      "feature": "num__teammate_max_money",
+      "mean_abs_shap": 0.3716428875923157
+    },
+    {
+      "feature": "cat__side_attacker",
+      "mean_abs_shap": 0.3556568920612335
+    },
+    {
+      "feature": "num__can_afford_op",
+      "mean_abs_shap": 0.2906174063682556
+    },
+    {
+      "feature": "num__team_loadout_pre_buy",
+      "mean_abs_shap": 0.24410174787044525
+    },
+    {
+      "feature": "num__net_worth_pre_buy",
+      "mean_abs_shap": 0.23447415232658386
+    },
+    {
+      "feature": "num__opp_total_money",
+      "mean_abs_shap": 0.22927871346473694
+    },
+    {
+      "feature": "num__team_has_carried_op",
+      "mean_abs_shap": 0.16942110657691956
+    },
+    {
+      "feature": "num__team_map_side_op_rate_prior",
+      "mean_abs_shap": 0.13677023351192474
+    },
+    {
+      "feature": "num__has_carried_op",
+      "mean_abs_shap": 0.12663118541240692
+    }
+  ]
+}

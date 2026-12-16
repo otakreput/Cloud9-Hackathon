@@ -1,0 +1,28 @@
+[project]
+name = "cloud9-hackathon-val-scouting"
+version = "0.1.0"
+description = "VALORANT Tactical Scouting, Operator Tendency Profiler & Spatial Danger Engine"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.168.1",
+    "lightgbm>=4.5.0",
+    "numpy>=2.0.0",
+    "pandas>=2.2.0",
+    "pyarrow>=17.0.0",
+    "scikit-learn>=1.5.0",
+    "scipy>=1.14.0",
+    "shap>=0.46.0",
+    "uvicorn>=0.57.0",
+    "xgboost>=2.1.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=8.0.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
