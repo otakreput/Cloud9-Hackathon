@@ -1,22 +1,24 @@
 import { decodeGrid, normalise, size } from './grid'
-import type { Scenario } from './types'
+import type { Layer, Scenario } from './types'
 
 const colours = [[107, 29, 110], [200, 64, 92], [242, 145, 58], [253, 230, 138]]
+const utilColours = [[14, 90, 115], [34, 184, 207], [153, 233, 242]]
 
-function raster(values: Float32Array, rays: boolean) {
+function raster(values: Float32Array, mode: 'op' | 'rays' | 'utility') {
   const tile = document.createElement('canvas')
   tile.width = tile.height = size
   const ctx = tile.getContext('2d')!
   const pixels = ctx.createImageData(size, size)
+  const ramp = mode === 'utility' ? utilColours : colours
   values.forEach((value, i) => {
     if (!value) return
-    if (rays) {
+    if (mode === 'rays') {
       pixels.data.set([255, 241, 204, 120 * value], i * 4)
     } else {
-      const position = Math.pow(value, 0.72) * (colours.length - 1)
-      const first = Math.min(Math.floor(position), colours.length - 2)
-      const rgb = colours[first].map((base, j) => base + (colours[first + 1][j] - base) * (position - first))
-      pixels.data.set([...rgb, 255 * Math.min(1, value * 4)], i * 4)
+      const position = Math.pow(value, 0.72) * (ramp.length - 1)
+      const first = Math.min(Math.floor(position), ramp.length - 2)
+      const rgb = ramp[first].map((base, j) => base + (ramp[first + 1][j] - base) * (position - first))
+      pixels.data.set([...rgb, 255 * Math.min(1, value * (mode === 'utility' ? 3.2 : 4))], i * 4)
     }
   })
   ctx.putImageData(pixels, 0, 0)
@@ -58,7 +60,7 @@ function traceSightlines(ctx: CanvasRenderingContext2D, field: Float32Array, sce
   }
 }
 
-export function paintMap(canvas: HTMLCanvasElement, image: HTMLImageElement, scenario: Scenario, low: boolean, small: boolean) {
+export function paintMap(canvas: HTMLCanvasElement, image: HTMLImageElement, scenario: Scenario, low: boolean, small: boolean, layer: Layer = 'op') {
   const ctx = canvas.getContext('2d')!
   const width = canvas.width
   ctx.clearRect(0, 0, width, width)
@@ -67,15 +69,22 @@ export function paintMap(canvas: HTMLCanvasElement, image: HTMLImageElement, sce
   ctx.filter = 'saturate(0.6)'
   ctx.drawImage(image, 0, 0, width, width)
   ctx.filter = 'none'
-  ctx.globalAlpha = low ? 0.5 : 1
-  const heat = raster(normalise(decodeGrid(scenario.position)), false)
   ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(heat, 0, 0, width, width)
-  if (!small) {
-    const sight = normalise(decodeGrid(scenario.sightline))
-    ctx.drawImage(raster(sight, true), 0, 0, width, width)
-    ctx.scale(width / size, width / size)
-    traceSightlines(ctx, sight, scenario)
+  const showUtil = (layer === 'utility' || layer === 'both') && !!scenario.utility
+  const showOp = layer === 'op' || layer === 'both' || !scenario.utility
+  if (showUtil && scenario.utility) {
+    ctx.globalAlpha = layer === 'both' ? 0.65 : 0.92
+    ctx.drawImage(raster(normalise(decodeGrid(scenario.utility)), 'utility'), 0, 0, width, width)
+  }
+  if (showOp) {
+    ctx.globalAlpha = low ? 0.5 : 1
+    ctx.drawImage(raster(normalise(decodeGrid(scenario.position)), 'op'), 0, 0, width, width)
+    if (!small) {
+      const sight = normalise(decodeGrid(scenario.sightline))
+      ctx.drawImage(raster(sight, 'rays'), 0, 0, width, width)
+      ctx.scale(width / size, width / size)
+      traceSightlines(ctx, sight, scenario)
+    }
   }
   ctx.restore()
 }

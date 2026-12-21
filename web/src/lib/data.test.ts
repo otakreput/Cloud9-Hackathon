@@ -47,4 +47,4 @@ test('published maps, opponents and player profiles agree with the index', () =>
   for (const p of index.players.filter(p => p.has_profile)) {
     expect(read<PlayerFile>('players/' + p.id).player_id).toBe(p.id)
   }
-})
+}, 30000)

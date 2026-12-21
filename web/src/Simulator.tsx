@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { simulateRound, driverLabel, type SimulationResult } from './lib/api'
+import { fetchTeamRoster, simulateRound, driverLabel, type SimulationResult } from './lib/api'
 import type { Index, Side } from './lib/types'
 import { count, percent, sideName } from './lib/view'
 import './simulator.css'
@@ -49,12 +49,33 @@ function Results({ result, edit }: { result: SimulationResult; edit: () => void 
 
 export function Simulator({ map, side, team, onResult }: Props) {
   const [size, setSize] = useState(5)
+  const [roster, setRoster] = useState(() => agents.map((agent, i) => ({
+    name: 'Player ' + (i + 1), agent, prior: undefined as number | undefined,
+  })))
+  const [rosterNote, setRosterNote] = useState('')
   const [result, setResult] = useState<SimulationResult | 'fallback' | null>(null)
   const [pending, setPending] = useState(false)
   const [invalid, setInvalid] = useState(false)
   const active = useRef<AbortController | null>(null)
   const round = useRef<HTMLInputElement>(null)
   useEffect(() => () => active.current?.abort(), [])
+
+  async function loadRoster() {
+    if (!team) return
+    setRosterNote('Loading…')
+    const fetched = await fetchTeamRoster(team.id)
+    if (!fetched?.length) {
+      setRosterNote('Roster unavailable (start FastAPI server).')
+      return
+    }
+    setRoster(fetched.slice(0, 5).map(p => ({
+      name: p.player_name,
+      agent: p.agent === 'kay/o' ? 'KAY/O' : p.agent.charAt(0).toUpperCase() + p.agent.slice(1),
+      prior: p.player_op_rate_prior,
+    })))
+    setSize(Math.min(5, fetched.length))
+    setRosterNote(`Loaded ${team.name} roster`)
+  }
 
   function show(value: typeof result) {
     setResult(value)
@@ -77,7 +98,10 @@ export function Simulator({ map, side, team, onResult }: Props) {
         lose_streak: number('streak'), opp_total_money: number('credits'),
         opp_carried_ops: number('saved'), n_draws: number('draws'),
         players: Array.from({ length: size }, (_, i) => ({
-          player_name: text('name' + i), agent: text('agent' + i), money_pre_buy: number('money' + i),
+          player_name: text('name' + i),
+          agent: text('agent' + i),
+          money_pre_buy: number('money' + i),
+          player_op_rate_prior: roster[i]?.prior,
         })),
       }, map.projection, controller.signal)
       if (!controller.signal.aborted) show(forecast)
@@ -104,14 +128,18 @@ export function Simulator({ map, side, team, onResult }: Props) {
           <label>Rival score<input name="rival" type="number" required min={0} defaultValue={3}/></label>
         </div>
         <div className="sim-lineup flex items-center justify-between">
-          <h3>Example lineup</h3>
+          <h3>{rosterNote.startsWith('Loaded') ? team?.name + ' lineup' : 'Example lineup'}</h3>
           <button type="button" disabled={size === 1} aria-label="Remove player" onClick={() => setSize(size - 1)}>Remove</button>
           <button type="button" disabled={size === 5} aria-label="Add player" onClick={() => setSize(size + 1)}>Add</button>
         </div>
+        {team && <div style={{ margin: '0 0 8px', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <button type="button" onClick={loadRoster} style={{ fontSize: '.75rem', color: '#ff8185', fontWeight: 600 }}>Load {team.name} roster</button>
+          {rosterNote && <span style={{ fontSize: '.75rem', color: 'var(--muted)' }}>{rosterNote}</span>}
+        </div>}
         <div className="sim-roster" aria-hidden="true"><span>Player</span><span>Agent</span><span>Credits</span></div>
-        {agents.slice(0, size).map((agent, i) => <div className="sim-roster" key={agent}>
-          <input name={'name' + i} aria-label={'Player name ' + (i + 1)} required pattern=".*\S.*" defaultValue={'Player ' + (i + 1)}/>
-          <input name={'agent' + i} aria-label={'Agent ' + (i + 1)} required pattern=".*\S.*" defaultValue={agent}/>
+        {roster.slice(0, size).map((player, i) => <div className="sim-roster" key={player.name + '-' + i}>
+          <input name={'name' + i} aria-label={'Player name ' + (i + 1)} required pattern=".*\S.*" defaultValue={player.name}/>
+          <input name={'agent' + i} aria-label={'Agent ' + (i + 1)} required pattern=".*\S.*" defaultValue={player.agent}/>
           <input name={'money' + i} aria-label={'Credits ' + (i + 1)} type="number" required min={0} max={16000} defaultValue={i ? 4500 : 6200}/>
         </div>)}
         <details>

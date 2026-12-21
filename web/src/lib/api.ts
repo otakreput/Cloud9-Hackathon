@@ -119,3 +119,65 @@ export function driverLabel(feature: string) {
   const key = feature.replace(/^(num|cat)__/, '')
   return labels[key] ?? (key.charAt(0).toUpperCase() + key.slice(1).replaceAll('_', ' '))
 }
+
+export interface RosterPlayer {
+  player_id: string
+  player_name: string
+  agent: string
+  player_op_rate_prior: number
+}
+
+export async function fetchTeamRoster(teamId: string, signal?: AbortSignal): Promise<RosterPlayer[] | null> {
+  try {
+    const reqSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(5000)]) : AbortSignal.timeout(5000)
+    const response = await fetch(base + '/team-roster/' + encodeURIComponent(teamId), { signal: reqSignal })
+    if (!response.ok) return null
+    const body = await response.json() as { players?: RosterPlayer[] }
+    return Array.isArray(body.players) ? body.players : null
+  } catch {
+    return null
+  }
+}
+
+export type RoundState = 'eco' | 'gun' | 'ultimate-ready'
+
+export interface SetPlayRecommendation {
+  play_name: string
+  utility_combo: string[]
+  recommended_action: string
+  expected_win_rate: number
+  baseline_win_rate: number
+  delta_wr: number
+  score: number
+  opponent_n: number
+  opponent_wins: number
+  baseline_n: number
+  confidence: string
+  threat_notes: string[]
+}
+
+export interface SetPlayResponse {
+  query: { opponent_team: string; map: string; side: string; round_state: RoundState }
+  same_state_baseline: { win_rate: number; rounds_observed: number }
+  recommendations: SetPlayRecommendation[]
+}
+
+export async function recommendSetPlays(
+  params: { opponent_team: string; map: string; side: Side; round_state: RoundState; top_k?: number },
+  signal: AbortSignal,
+): Promise<SetPlayResponse | 'fallback'> {
+  const reqSignal = AbortSignal.any([signal, AbortSignal.timeout(8000)])
+  const apiSide = params.side === 'attack' ? 'attack' : 'defense'
+  try {
+    const response = await fetch(base + '/recommend-setplays', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...params, side: apiSide }),
+      signal: reqSignal,
+    })
+    if (!response.ok) return 'fallback'
+    return await response.json() as SetPlayResponse
+  } catch {
+    return 'fallback'
+  }
+}

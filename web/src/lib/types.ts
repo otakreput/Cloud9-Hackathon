@@ -1,4 +1,5 @@
 export type Side = 'attack' | 'defence';
+export type Layer = 'op' | 'utility' | 'both';
 export type Phase = 'barrier_drop' | 'mid_round' | 'post_plant';   // 0-20 s after barriers / later, before plant / after plant
 export type SliceKey = `${'vct'|'gc'|'all'}_${'2025'|'2026'|'all'}`;  // e.g. "all_2026"
 export interface Stat { value: number; n: number; est?: boolean }    // rates are 0-1
@@ -32,7 +33,7 @@ export interface MapSlice {
 }
 export interface Scenario {
   n: number; est?: boolean;
-  position: Grid; sightline: Grid;
+  position: Grid; sightline: Grid; utility?: Grid;
   hotspots: { callout: string | null; share: number; n: number; u: number; v: number }[];  // u, v in 0-1 minimap space
 }
 

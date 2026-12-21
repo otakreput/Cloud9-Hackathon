@@ -2,23 +2,23 @@ import { useEffect, useRef, useState } from 'react'
 import { Estimate, Icon, Popover, SampleSize } from './Controls'
 import { paintMap } from './lib/paint'
 import { credit, percent } from './lib/view'
-import type { Index, Scenario } from './lib/types'
+import type { Index, Layer, Scenario } from './lib/types'
 
-interface MapProps { map: string; scenario: Scenario; low: boolean; small?: boolean }
+interface MapProps { map: string; scenario: Scenario; low: boolean; small?: boolean; layer?: Layer }
 
-export function Heatmap({ map, scenario, low, small = false }: MapProps) {
+export function Heatmap({ map, scenario, low, small = false, layer = 'op' }: MapProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const target = canvas.current!
     const image = new Image()
     delete target.dataset.rendered
     image.onload = () => {
-      paintMap(target, image, scenario, low, small)
+      paintMap(target, image, scenario, low, small, layer)
       target.dataset.rendered = map
     }
     image.src = '/assets/maps/' + map + '.png'
     return () => { image.onload = null }
-  }, [map, scenario, low, small])
+  }, [map, scenario, low, small, layer])
   const size = small ? 176 : 1120
   return <canvas ref={canvas} id={small ? undefined : 'scout-map'} width={size} height={size}
     aria-hidden={small} aria-label={map + ' Operator positions and sightlines'}/>
@@ -66,12 +66,20 @@ interface StageProps {
   scenario: Scenario
   subtitle: string
   simulated: boolean
+  layer: Layer
   spot?: number
   inspect: (spot: number) => void
   select: (id: string) => void
 }
 
-export default function Stage({ map, index, scenario, subtitle, select, simulated, spot, inspect }: StageProps) {
+export default function Stage({ map, index, scenario, subtitle, select, simulated, layer, spot, inspect }: StageProps) {
+  const legendLabel = simulated
+    ? 'Simulated danger'
+    : layer === 'utility'
+      ? 'Sentinel utility density'
+      : layer === 'both'
+        ? 'Op + Sentinel utility'
+        : 'Op kill density'
   return <main className="stage" id="map-view">
     <div className="stage-heading">
       <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -82,8 +90,8 @@ export default function Stage({ map, index, scenario, subtitle, select, simulate
     </div>
     <div className="plot">
       <div className="board">
-        <Heatmap map={map.id} scenario={scenario} low={scenario.n < index.min_n}/>
-        {scenario.hotspots.map(({ u, v, share, n, callout }, i) =>
+        <Heatmap map={map.id} scenario={scenario} low={scenario.n < index.min_n} layer={simulated ? 'op' : layer}/>
+        {layer !== 'utility' && scenario.hotspots.map(({ u, v, share, n, callout }, i) =>
           <button key={i} type="button" className={'hotspot' + (u > .55 ? ' left-tip' : '') + (v < .32 ? ' under-tip' : '')}
             aria-pressed={spot === i} aria-label={(callout ?? 'Zone') + ', ' + percent(share) + ' of Op kills, n ' + n}
             style={{ left: u * 100 + '%', top: v * 100 + '%' }}
@@ -99,7 +107,7 @@ export default function Stage({ map, index, scenario, subtitle, select, simulate
       </div>
     </div>
     <div className="map-info">
-      <div className="legend"><span>{simulated ? 'Simulated danger' : 'Op kill density'}</span><i/><div className="flex justify-between"><span>Low</span><span>High</span></div></div>
+      <div className="legend"><span>{legendLabel}</span><i/><div className="flex justify-between"><span>Low</span><span>High</span></div></div>
       {index.sample && <SampleNote/>}
     </div>
     <MapRail maps={index.maps} current={map.id} select={select}/>

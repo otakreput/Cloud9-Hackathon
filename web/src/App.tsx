@@ -1,12 +1,14 @@
 import { Component, Suspense, use, useEffect, useState, useTransition, type ReactNode } from 'react'
 import { Profile } from './Profile'
 import { Simulator } from './Simulator'
+import { SetPlays } from './SetPlays'
 import type { SimulationResult } from './lib/api'
-import Scenarios from './Scenarios'
+import Scenarios, { type RightTab } from './Scenarios'
 import Stats from './Stats'
 import Header from './Header'
 import Stage from './Stage'
 import { loadIndex, loadMap, loadTeam, sliceKey } from './lib/data'
+import type { Layer } from './lib/types'
 import { phaseName, readView, resolveView, scenarioAt, sideName, viewUrl, type Change } from './lib/view'
 
 function Console() {
@@ -14,7 +16,8 @@ function Console() {
   const [requested, setRequested] = useState(() => readView(index))
   const [pending, startTransition] = useTransition()
   const [rightOpen, setRightOpen] = useState(true)
-  const [simulating, setSimulating] = useState(false)
+  const [tab, setTab] = useState<RightTab>('scenarios')
+  const [layer, setLayer] = useState<Layer>('op')
   const [forecast, setForecast] = useState<SimulationResult | 'fallback' | null>(null)
   const [spot, setSpot] = useState<number>()
   const [profile, setProfile] = useState<string>()
@@ -36,17 +39,17 @@ function Console() {
   const subtitle = result ? [sideName[view.side], 'Simulated Op danger', team?.name ?? 'All teams'].join(' · ')
     : [forecast === 'fallback' ? 'Saved data' : '', sideName[view.side], phaseName[phase], source].filter(Boolean).join(' · ')
 
-  function switchTab(simulator: boolean) {
-    if (simulating !== simulator) {
-      setSimulating(simulator)
-      setForecast(null)
+  function switchTab(next: RightTab) {
+    if (tab !== next) {
+      setTab(next)
+      if (next !== 'simulator') setForecast(null)
       setSpot(undefined)
     }
   }
 
   function inspectSpot(id: number) {
     if (forecast === 'fallback') change({ scenario: 'barrier_drop' })
-    else switchTab(false)
+    else switchTab('scenarios')
     setSpot(id)
     setRightOpen(true)
     requestAnimationFrame(() => document.querySelector('.action.selected')?.scrollIntoView({ block: 'nearest' }))
@@ -55,7 +58,7 @@ function Console() {
   const change: Change = patch => {
     const next = { ...view, ...patch }
     if (viewUrl(next).href !== location.href) history.pushState(null, '', viewUrl(next))
-    if (patch.scenario) switchTab(false)
+    if (patch.scenario) switchTab('scenarios')
     if (viewUrl(next).href !== viewUrl(view).href) setForecast(null)
     setSpot(undefined)
     startTransition(() => setRequested(next))
@@ -63,7 +66,7 @@ function Console() {
   useEffect(() => {
     const canonical = viewUrl(view)
     if (!pending && canonical.href !== location.href) history.replaceState(null, '', canonical)
-    function pop() { switchTab(false); setSpot(undefined); setRequested(readView(index)) }
+    function pop() { switchTab('scenarios'); setSpot(undefined); setRequested(readView(index)) }
     function keyboard(e: KeyboardEvent) {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || document.querySelector('dialog[open]') ||
         (e.target as HTMLElement)?.closest('input, select, textarea, [contenteditable]')) return
@@ -80,7 +83,8 @@ function Console() {
   })
   return <>
     <a href="#map-view" className="skip-link">Skip to map</a>
-    <Header index={index} available={available} view={view} change={change} report={{
+    <Header index={index} available={available} view={view} change={change}
+      layer={layer} setLayer={setLayer} hasUtility={!!scenario.utility && !result} report={{
       map: map.name, side: view.side, phase, opponent: team?.name ?? 'All teams',
       source: result ? 'Simulated Op danger' : (forecast === 'fallback' ? 'Saved data · ' : '') + source,
       slice, scenario, minN: index.min_n, sample: index.sample, simulation: !!result, result,
@@ -90,11 +94,13 @@ function Console() {
     <div className="workspace" aria-busy={pending}>
       <Stats onProfile={setProfile} index={index} slice={slice} side={view.side}/>
       <Stage index={index} map={map} scenario={scenario} subtitle={subtitle} simulated={!!result}
-        spot={spot} inspect={inspectSpot} select={map => change({ map })}/>
+        layer={layer} spot={spot} inspect={inspectSpot} select={map => change({ map })}/>
       <Scenarios onProfile={setProfile} index={index} slice={slice} view={view} change={change}
-        simulator={simulating && <Simulator key={[map.id, view.side, view.team, key].join('/')}
+        tab={tab} setTab={switchTab}
+        simulator={tab === 'simulator' && <Simulator key={[map.id, view.side, view.team, key].join('/')}
           map={map} side={view.side} team={team} onResult={setForecast}/>}
-        switchTab={switchTab} spot={spot} open={rightOpen} setOpen={setRightOpen} teamData={opponent?.scenarios} teamPlayers={opponent?.op_players}/>
+        setplays={tab === 'setplays' && <SetPlays map={map} side={view.side} team={team}/>}
+        spot={spot} open={rightOpen} setOpen={setRightOpen} teamData={opponent?.scenarios} teamPlayers={opponent?.op_players}/>
     </div>
     {profile && <Profile id={profile} index={index} close={() => setProfile(undefined)}/>}
   </>
