@@ -398,6 +398,8 @@ def main() -> None:
     print("Loading cached tables...")
     df_rounds = pd.read_parquet(CACHE_DIR / "player_rounds.parquet")
     df_kills = pd.read_parquet(CACHE_DIR / "op_kills.parquet")
+    deaths_path = CACHE_DIR / "op_deaths.parquet"
+    df_deaths = pd.read_parquet(deaths_path) if deaths_path.exists() else pd.DataFrame()
     df_times = pd.read_parquet(CACHE_DIR / "round_times.parquet")
     df_casts = pd.read_parquet(CACHE_DIR / "ability_casts.parquet")
     map_bounds = json.loads((CACHE_DIR / "map_bounds.json").read_text(encoding="utf-8"))
@@ -444,6 +446,10 @@ def main() -> None:
         kills["elapsed_s"] < 20.0, "barrier_drop",
         np.where(kills["elapsed_s"] < 40.0, "mid_round", "post_plant"),
     )
+    if not df_deaths.empty:
+        deaths = df_deaths.merge(game_meta[["game_id", "circuit", "season"]], on="game_id", how="left")
+    else:
+        deaths = pd.DataFrame(columns=["game_id", "map", "victim_side", "circuit", "season"])
 
     # Filter placeable utility casts for the Utility / Both map layers
     casts_place = df_casts[df_casts["ability"].map(ABILITY_CATEGORIES) == "placeable"].copy()
@@ -531,6 +537,7 @@ def main() -> None:
         c_list = callouts_by_map[mid]
         r_map = df_rounds[df_rounds["map"] == mid]
         k_map = kills[kills["map"] == mid]
+        d_map = deaths[deaths["map"] == mid]
         tr_map = tr[tr["map"] == mid]
         up_map = casts_place[casts_place["map"] == mid]
         ca_map = casts_all[casts_all["map"] == mid]
@@ -542,6 +549,7 @@ def main() -> None:
             if rs["game_id"].nunique() < 2:
                 continue
             ks = k_map[_mask(k_map, circuit, season)]
+            ds = d_map[_mask(d_map, circuit, season)]
             trs = tr_map[_mask(tr_map, circuit, season)]
             ups = up_map[_mask(up_map, circuit, season)]
             cas = ca_map[_mask(ca_map, circuit, season)]
@@ -599,16 +607,24 @@ def main() -> None:
                 fb = trs[(trs["side"] == raw_side) & (trs["team_money"] >= 15000) & trs["round_won"].notna()]
                 fb_op = fb[fb["has_team_op"] == 1]["round_won"]
                 fb_no = fb[fb["has_team_op"] == 0]["round_won"]
+                ks_side = ks[ks["killer_side"] == raw_side]
+                ds_side = ds[ds["victim_side"] == raw_side]
+                k_cnt = int(len(ks_side))
+                d_cnt = int(len(ds_side))
+                duel_n = k_cnt + d_cnt
                 op_impact[ui_side] = {
                     "round_with_op": {"value": round(float(fb_op.mean()), 4) if len(fb_op) else 0.5, "n": int(len(fb_op))},
                     "round_without_op": {"value": round(float(fb_no.mean()), 4) if len(fb_no) else 0.5, "n": int(len(fb_no))},
-                    "duel_win": {"value": 0.5, "n": 0, "est": True},
+                    "duel_win": (
+                        {"value": round(k_cnt / duel_n, 4), "n": duel_n}
+                        if duel_n > 0
+                        else {"value": 0.5, "n": 0, "est": True}
+                    ),
                 }
 
                 # Utility grid for this map + side (placeable Sentinel utility!)
                 u_grid_b64 = _build_utility_grid_b64(ups[ups["side"] == raw_side], proj)
 
-                ks_side = ks[ks["killer_side"] == raw_side]
                 scenarios[ui_side] = {
                     ph: _build_scenario(ks_side[ks_side["phase"] == ph], proj, c_list, u_grid_b64)
                     for ph in PHASE_MAP
