@@ -62,7 +62,7 @@ export default function Scenarios({ index, slice, view, change, teamData, teamPl
         <button aria-pressed={tab === 'setplays'} onClick={() => setTab('setplays')}>Set-plays</button>
       </h2>
       <button className="hide" aria-label={open ? 'Hide scenarios' : 'Show scenarios'} aria-expanded={open} onClick={() => setOpen(!open)}>
-        {open ? <>Hide <Icon name="right" size={13}/></> : <><Icon name="panels"/><span>Show scenarios</span></>}
+        {open ? <>Hide <Icon name="right" size={13}/></> : <><Icon name="panels"/><span>Scenarios</span></>}
       </button>
     </div>
     {tab === 'simulator' && <div hidden={!open}>{simulator}</div>}

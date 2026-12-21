@@ -94,11 +94,11 @@ function Console() {
     <div className="workspace" aria-busy={pending}>
       <Stats onProfile={setProfile} index={index} slice={slice} side={view.side}/>
       <Stage index={index} map={map} scenario={scenario} subtitle={subtitle} simulated={!!result}
-        layer={layer} spot={spot} inspect={inspectSpot} select={map => change({ map })}/>
+        layer={layer} adviceOpen={rightOpen && tab === 'scenarios'} spot={spot} inspect={inspectSpot} select={map => change({ map })}/>
       <Scenarios onProfile={setProfile} index={index} slice={slice} view={view} change={change}
         tab={tab} setTab={switchTab}
         simulator={tab === 'simulator' && <Simulator key={[map.id, view.side, view.team, key].join('/')}
-          map={map} side={view.side} team={team} onResult={setForecast}/>}
+          map={map} side={view.side} team={team} teams={index.teams} onResult={setForecast}/>}
         setplays={tab === 'setplays' && <SetPlays map={map} side={view.side} team={team}/>}
         spot={spot} open={rightOpen} setOpen={setRightOpen} teamData={opponent?.scenarios} teamPlayers={opponent?.op_players}/>
     </div>

@@ -8,6 +8,14 @@
 .sim button:disabled { opacity: .5; }
 .sim button:hover:enabled { background: var(--panel2); }
 .sim-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.sim-presets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 10px; padding: 3px; background: var(--panel2); border-radius: 6px; }
+.sim-presets button { min-height: 28px; padding-inline: 2px; font-size: .72rem; color: var(--muted); border-radius: 4px; white-space: nowrap; }
+.sim-presets button[aria-pressed=true] { background: var(--red); color: #12141a; font-weight: 700; }
+.sim-presets button:hover:not([aria-pressed=true]) { background: #333a48; color: var(--text); }
+.sim-team-picker { display: grid; gap: 4px; margin: 6px 0 8px; font-size: .75rem; }
+.sim-team-picker select { width: 100%; min-height: 35px; background: var(--bg); border: 1px solid #404859; border-radius: 5px; color: var(--text); padding: 6px 7px; font-size: .8125rem; }
+.sim-team-picker select:hover { border-color: var(--muted); }
+.sim-roster-note { font-size: .72rem; color: var(--muted); margin: -2px 0 8px; }
 .sim-inputs input { margin-top: 4px; }
 .sim input {
   width: 100%; min-width: 0; min-height: 35px;
@@ -17,7 +25,12 @@
 .sim input:hover { border-color: var(--muted); }
 .sim-lineup { margin: 16px 0 6px; border-top: 1px solid var(--line); padding-top: 10px; }
 .sim-lineup h3 { margin-right: auto; }
-.sim-roster { display: grid; grid-template-columns: 1.15fr 1fr .95fr; gap: 6px; margin-bottom: 6px; }
+.sim-roster { display: grid; grid-template-columns: 1fr 1.25fr .82fr; gap: 6px; margin-bottom: 6px; align-items: center; }
+.sim-agent { display: flex; align-items: center; gap: 4px; min-width: 0; background: var(--bg); border: 1px solid #404859; border-radius: 5px; padding-left: 4px; min-height: 35px; }
+.sim-agent:hover { border-color: var(--muted); }
+.sim-agent img { border-radius: 3px; background: var(--panel2); flex-shrink: 0; }
+.sim-agent select { width: 100%; min-width: 0; background: transparent; border: 0; color: var(--text); font-size: .8125rem; padding: 6px 2px; }
+.sim-agent select option { background: var(--bg); color: var(--text); }
 .sim details { border-block: 1px solid var(--line); margin: 16px 0; padding-block: 6px; }
 .sim summary { cursor: pointer; padding-block: 6px; }
 .sim summary:hover { color: var(--text); }

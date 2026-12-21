@@ -67,12 +67,14 @@ interface StageProps {
   subtitle: string
   simulated: boolean
   layer: Layer
+  adviceOpen: boolean
   spot?: number
   inspect: (spot: number) => void
   select: (id: string) => void
 }
 
-export default function Stage({ map, index, scenario, subtitle, select, simulated, layer, spot, inspect }: StageProps) {
+export default function Stage({ map, index, scenario, subtitle, select, simulated, layer, adviceOpen, spot, inspect }: StageProps) {
+  const [mapsOpen, setMapsOpen] = useState(true)
   const legendLabel = simulated
     ? 'Simulated danger'
     : layer === 'utility'
@@ -101,7 +103,7 @@ export default function Stage({ map, index, scenario, subtitle, select, simulate
               <strong>{callout ?? 'Zone'} {scenario.est && <Estimate/>}</strong>
               <span>{percent(share)} of Op kills</span>
               <SampleSize n={n} min={index.min_n}/>
-              <span className="spot-link">Show counter-Op advice <Icon name="right" size={13}/></span>
+              {!adviceOpen && <span className="spot-link">Show counter-Op advice <Icon name="right" size={13}/></span>}
             </span>
           </button>)}
       </div>
@@ -110,7 +112,16 @@ export default function Stage({ map, index, scenario, subtitle, select, simulate
       <div className="legend"><span>{legendLabel}</span><i/><div className="flex justify-between"><span>Low</span><span>High</span></div></div>
       {index.sample && <SampleNote/>}
     </div>
-    <MapRail maps={index.maps} current={map.id} select={select}/>
+    <section className={'maps-bar' + (mapsOpen ? '' : ' collapsed')} aria-label="Maps">
+      <div className="maps-bar-head">
+        {mapsOpen && <h2>Maps</h2>}
+        <button type="button" className="hide maps-toggle" aria-label={mapsOpen ? 'Hide maps' : 'Show maps'}
+          aria-expanded={mapsOpen} onClick={() => setMapsOpen(!mapsOpen)}>
+          {mapsOpen ? <>Hide <Icon name="down" size={13}/></> : <><Icon name="panels" size={14}/><span>Maps</span></>}
+        </button>
+      </div>
+      {mapsOpen && <MapRail maps={index.maps} current={map.id} select={select}/>}
+    </section>
     <footer>{credit}</footer>
   </main>
 }

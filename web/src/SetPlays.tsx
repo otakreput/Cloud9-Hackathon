@@ -33,7 +33,7 @@ export function SetPlays({ map, side, team }: Props) {
 
   return <section className="sim" aria-label="Counter-strat set-plays">
     <p className="sim-context">{map.name} · {sideName[side]} · {opponent}</p>
-    <div style={{ margin: '10px 0 14px' }}>
+    <div className="setplay-states">
       <Segments<RoundState>
         name="Round state"
         value={roundState}
