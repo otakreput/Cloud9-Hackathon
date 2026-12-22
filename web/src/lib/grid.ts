@@ -12,9 +12,33 @@ export function encodeGrid(bytes: Uint8Array) {
   return btoa(String.fromCharCode(...bytes))
 }
 
-export function normalise(values: ArrayLike<number>) {
+export function normalise(values: ArrayLike<number>, cutoff = 0.05) {
   const max = Math.max(0, ...Array.from(values))
-  return Float32Array.from(values, value => max && value >= 0.05 * max ? value / max : 0)
+  return Float32Array.from(values, value => max && value >= cutoff * max ? value / max : 0)
+}
+
+export interface DangerZone { u: number; v: number; share: number }
+
+// Pick up to `count` separated peaks from a 64x64 byte grid. `share` is the part of
+// the total grid mass within four cells of the peak. Peaks are at least ten cells apart.
+export function findDangerZones(grid: Uint8Array, count = 3): DangerZone[] {
+  const left = Float64Array.from(grid)
+  const total = left.reduce((sum, value) => sum + value, 0)
+  const zones: DangerZone[] = []
+  while (total > 0 && zones.length < count) {
+    let peak = 0, at = 0
+    left.forEach((value, i) => { if (value > peak) { peak = value; at = i } })
+    if (peak < 0.2 * 255) break
+    const x = at % size, y = Math.floor(at / size)
+    let near = 0
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+      const distance = Math.hypot(c - x, r - y)
+      if (distance <= 4) near += grid[r * size + c]
+      if (distance < 10) left[r * size + c] = 0
+    }
+    zones.push({ u: (x + 0.5) / size, v: (y + 0.5) / size, share: Math.min(1, near / total) })
+  }
+  return zones
 }
 
 export function projectPoint(x: number, y: number, projection: Projection) {
@@ -23,7 +47,7 @@ export function projectPoint(x: number, y: number, projection: Projection) {
 }
 
 // The saved files are already in minimap space. Only transform API rasters.
-export function projectGrid(grid: number[][], projection: Projection | null) {
+export function projectGrid(grid: number[][], projection: Projection | null, cutoff = 0.05) {
   if (grid.length !== size || grid.some(row => row.length !== size || !row.every(Number.isFinite))) {
     throw new Error('Invalid simulation grid')
   }
@@ -41,5 +65,5 @@ export function projectGrid(grid: number[][], projection: Projection | null) {
       values[Math.floor(v * size) * size + Math.floor(u * size)] += value
     }
   }))
-  return Uint8Array.from(normalise(values), value => Math.round(value * 255))
+  return Uint8Array.from(normalise(values, cutoff), value => Math.round(value * 255))
 }

@@ -93,17 +93,22 @@ export default function Stage({ map, index, scenario, subtitle, select, simulate
     <div className="plot">
       <div className="board">
         <Heatmap map={map.id} scenario={scenario} low={scenario.n < index.min_n} layer={simulated ? 'op' : layer}/>
-        {layer !== 'utility' && scenario.hotspots.map(({ u, v, share, n, callout }, i) =>
+        {(simulated || layer !== 'utility') && scenario.hotspots.map(({ u, v, share, n, callout }, i) =>
           <button key={i} type="button" className={'hotspot' + (u > .55 ? ' left-tip' : '') + (v < .32 ? ' under-tip' : '')}
-            aria-pressed={spot === i} aria-label={(callout ?? 'Zone') + ', ' + percent(share) + ' of Op kills, n ' + n}
+            aria-pressed={spot === i}
+            aria-label={(callout ?? 'Zone') + ', ' + percent(share) + (simulated ? ' of simulated danger' : ' of Op kills, n ' + n)}
             style={{ left: u * 100 + '%', top: v * 100 + '%' }}
             onClick={() => inspect(i)}>
             <span className="target-ring"/>
             <span className="spot-tip" role="tooltip">
               <strong>{callout ?? 'Zone'} {scenario.est && <Estimate/>}</strong>
-              <span>{percent(share)} of Op kills</span>
-              <SampleSize n={n} min={index.min_n}/>
-              {!adviceOpen && <span className="spot-link">Show counter-Op advice <Icon name="right" size={13}/></span>}
+              {simulated
+                ? <><span>{percent(share)} of simulated danger</span><span className="spot-link">Danger zone <Icon name="right" size={13}/></span></>
+                : <>
+                  <span>{percent(share)} of Op kills</span>
+                  <SampleSize n={n} min={index.min_n}/>
+                  {!adviceOpen && <span className="spot-link">Show counter-Op advice <Icon name="right" size={13}/></span>}
+                </>}
             </span>
           </button>)}
       </div>

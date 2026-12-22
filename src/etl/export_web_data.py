@@ -807,7 +807,15 @@ def main() -> None:
         "min_n": MIN_N,
         "slices": [sk for sk in slice_keys if sk in available_slices_global],
         "maps": [
-            {"id": mid, "name": mid.capitalize(), "projection": projections[mid]}
+            {
+                "id": mid,
+                "name": mid.capitalize(),
+                "projection": projections[mid],
+                "callouts": [
+                    {"name": c["name"], "u": round(c["u"], 4), "v": round(c["v"], 4)}
+                    for c in callouts_by_map.get(mid, [])
+                ],
+            }
             for mid in map_ids
             if mid in projections
         ],

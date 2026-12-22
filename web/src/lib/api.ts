@@ -1,5 +1,5 @@
-import { encodeGrid, projectGrid } from './grid'
-import type { Projection, Scenario, Side } from './types'
+import { encodeGrid, findDangerZones, projectGrid } from './grid'
+import type { Callout, Projection, Scenario, Side } from './types'
 
 const base = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '')
 
@@ -40,7 +40,7 @@ interface ResponseBody {
   }
 }
 
-export async function simulateRound(round: Round, projection: Projection | null, signal: AbortSignal): Promise<SimulationResult | 'fallback'> {
+export async function simulateRound(round: Round, projection: Projection | null, callouts: Callout[], signal: AbortSignal): Promise<SimulationResult | 'fallback'> {
   const side = round.side === 'attack' ? 'attacker' : 'defender'
   const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(8000)])
   let body: ResponseBody
@@ -67,17 +67,26 @@ export async function simulateRound(round: Round, projection: Projection | null,
         player.top_drivers.every(driver => typeof driver.feature === 'string' && Number.isFinite(driver.shap)))) {
     throw new Error('Invalid forecast')
   }
-  const grid = (values: number[][]) => encodeGrid(projectGrid(values, projection))
+  // Keep only the core of the simulated danger so the heat stays compact on the map.
+  const compact = 0.2
+  const grid = (values: number[][]) => projectGrid(values, projection, compact)
+  const position = grid(simulation.position_danger_grid)
+  const nearest = (u: number, v: number) => callouts.length
+    ? callouts.reduce((best, c) => Math.hypot(c.u - u, c.v - v) < Math.hypot(best.u - u, best.v - v) ? c : best).name
+    : null
   return {
     players,
     expected_ops: simulation.expected_ops,
     p_at_least_one_op: simulation.p_at_least_one_op,
     scenario: {
       n: round.n_draws,
-      position: grid(simulation.position_danger_grid),
-      sightline: grid(simulation.sightline_danger_grid),
-      // Model hotspots are expected counts per cell, not observed kill shares.
-      hotspots: [],
+      position: encodeGrid(position),
+      sightline: encodeGrid(grid(simulation.sightline_danger_grid)),
+      // Danger zones are the strongest peaks of the simulated field. Their share is
+      // the part of simulated danger near the peak, not an observed kill share.
+      hotspots: findDangerZones(position).map(zone => ({
+        ...zone, callout: nearest(zone.u, zone.v), n: round.n_draws,
+      })),
     },
   }
 }

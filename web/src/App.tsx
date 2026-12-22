@@ -48,10 +48,12 @@ function Console() {
   }
 
   function inspectSpot(id: number) {
-    if (forecast === 'fallback') change({ scenario: 'barrier_drop' })
-    else switchTab('scenarios')
     setSpot(id)
     setRightOpen(true)
+    // A simulated danger zone is explained in the Simulator panel, so keep the forecast.
+    if (result) return
+    if (forecast === 'fallback') change({ scenario: 'barrier_drop' })
+    else switchTab('scenarios')
     requestAnimationFrame(() => document.querySelector('.action.selected')?.scrollIntoView({ block: 'nearest' }))
   }
 
@@ -98,7 +100,7 @@ function Console() {
       <Scenarios onProfile={setProfile} index={index} slice={slice} view={view} change={change}
         tab={tab} setTab={switchTab}
         simulator={tab === 'simulator' && <Simulator key={[map.id, view.side, view.team, key].join('/')}
-          map={map} side={view.side} team={team} teams={index.teams} onResult={setForecast}/>}
+          map={map} side={view.side} team={team} teams={index.teams} onResult={setForecast} spot={spot} onSpot={setSpot}/>}
         setplays={tab === 'setplays' && <SetPlays map={map} side={view.side} team={team}/>}
         spot={spot} open={rightOpen} setOpen={setRightOpen} teamData={opponent?.scenarios} teamPlayers={opponent?.op_players}/>
     </div>

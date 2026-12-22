@@ -9,6 +9,8 @@ interface Props {
   side: Side
   team?: Index['teams'][number]
   teams: Index['teams']
+  spot?: number
+  onSpot: (spot: number) => void
   onResult: (result: SimulationResult | 'fallback' | null) => void
 }
 
@@ -44,9 +46,12 @@ const PRESETS: Preset[] = [
   { id: 'ot', label: 'OT', round: 25, streak: 0, score: 12, rival: 12, credits: [5000, 5000, 5000, 5000, 5000], rivalCredits: 25000 },
 ]
 
-function Results({ result, edit }: { result: SimulationResult; edit: () => void }) {
+function Results({ result, edit, spot, onSpot }: {
+  result: SimulationResult; edit: () => void; spot?: number; onSpot: (spot: number) => void
+}) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { heading.current?.focus() }, [])
+  const zones = result.scenario.hotspots
   return <div>
     <div className="flex items-center justify-between">
       <h3 ref={heading} tabIndex={-1}>Round forecast</h3>
@@ -60,6 +65,15 @@ function Results({ result, edit }: { result: SimulationResult; edit: () => void 
     {result.expected_ops < 0.05 && <p className="sim-status" role="status">
       <strong>No Op threat predicted</strong>Too little economy for an Operator in this round. Try <b>Full buy</b> or <b>OT</b> to see simulated danger on the map.
     </p>}
+    {zones.length > 0 && <section className="sim-zones" aria-label="Danger zones">
+      <h3 className="mt-5">Danger zones</h3>
+      <p>Where the simulated Op is most likely to hold. Click a zone or its marker on the map.</p>
+      {zones.map((zone, i) => <button key={i} type="button" className={'action' + (spot === i ? ' selected' : '')}
+        aria-pressed={spot === i} onClick={() => onSpot(i)}>
+        <strong>{zone.callout ?? 'Zone'}</strong>
+        <span>{percent(zone.share)} of simulated danger</span>
+      </button>)}
+    </section>}
     <h3 className="mt-5">Op probability by player</h3>
     <p>Factors that raise or lower the prediction</p>
     {result.players.map((player, i) => <section className="sim-player" key={i}>
@@ -83,7 +97,7 @@ function Results({ result, edit }: { result: SimulationResult; edit: () => void 
   </div>
 }
 
-export function Simulator({ map, side, team, teams, onResult }: Props) {
+export function Simulator({ map, side, team, teams, spot, onSpot, onResult }: Props) {
   const [size, setSize] = useState(5)
   const [selectedTeamId, setSelectedTeamId] = useState<string>(team?.id ?? '')
   const [activePreset, setActivePreset] = useState<string>('pistol')
@@ -189,7 +203,7 @@ export function Simulator({ map, side, team, teams, onResult }: Props) {
           money_pre_buy: number('money' + i),
           player_op_rate_prior: roster[i]?.prior,
         })),
-      }, map.projection, controller.signal)
+      }, map.projection, map.callouts ?? [], controller.signal)
       if (!controller.signal.aborted) show(forecast)
     } catch {
       if (!controller.signal.aborted) setInvalid(true)
@@ -200,7 +214,7 @@ export function Simulator({ map, side, team, teams, onResult }: Props) {
 
   return <section className="sim">
     <p className="sim-context">{map.name} · {sideName[side]} · {selectedTeam?.name ?? 'All teams'}</p>
-    {result && result !== 'fallback' && <Results result={result} edit={() => {
+    {result && result !== 'fallback' && <Results result={result} spot={spot} onSpot={onSpot} edit={() => {
       show(null)
       requestAnimationFrame(() => round.current?.focus())
     }}/>}
