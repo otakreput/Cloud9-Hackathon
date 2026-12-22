@@ -31,6 +31,28 @@ app.add_middleware(
 )
 
 
+def _normalize_agent(name: str) -> str:
+    low = name.strip().lower()
+    if low in ("kayo", "kay-o", "kay/o"):
+        return "kay/o"
+    return low
+
+
+@lru_cache(maxsize=1)
+def _load_sim_priors() -> dict[str, Any]:
+    path = MODELS_DIR / "sim_priors.json"
+    if not path.exists():
+        return {
+            "overall_op_rate": 0.029,
+            "agent_op_rate": {},
+            "player_name_op_rate": {},
+            "team_map_side_op_rate": {},
+            "team_rosters": {},
+        }
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
 class PlayerInput(BaseModel):
     player_name: str
     agent: str
@@ -38,7 +60,7 @@ class PlayerInput(BaseModel):
     has_carried_op: int = Field(default=0, ge=0, le=1)
     carried_weapon_tier: int = Field(default=1, ge=0, le=5)
     ultimate_points: int = Field(default=0, ge=0, le=10)
-    player_op_rate_prior: float = Field(default=0.029, ge=0.0, le=1.0)
+    player_op_rate_prior: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
 class RoundSimRequest(BaseModel):
@@ -187,13 +209,34 @@ def spatial_baseline(map_name: str, side: str, team_id: str | None = None) -> di
     }
 
 
+@app.get("/team-roster/{team_id}")
+def team_roster(team_id: str) -> dict[str, Any]:
+    priors = _load_sim_priors()
+    roster = priors.get("team_rosters", {}).get(str(team_id))
+    if not roster:
+        raise HTTPException(status_code=404, detail=f"No roster found for team_id={team_id}")
+    return {"team_id": str(team_id), "players": roster}
+
+
 @app.post("/simulate-round")
 def simulate_round(req: RoundSimRequest) -> dict[str, Any]:
     op_bundle, spatial_model, explainer = _load_models()
+    priors = _load_sim_priors()
+    overall_prior = float(priors.get("overall_op_rate", 0.029))
+    agent_priors = priors.get("agent_op_rate", {})
+    player_priors = priors.get("player_name_op_rate", {})
+    tms_priors = priors.get("team_map_side_op_rate", {})
+
     m = req.map.lower()
     s = req.side.lower()
     if m not in spatial_model.map_bounds:
         raise HTTPException(status_code=404, detail=f"Unknown map: {req.map}")
+
+    team_prior = (
+        float(tms_priors.get(f"{req.team_id}:{m}:{s}", overall_prior))
+        if req.team_id
+        else overall_prior
+    )
 
     moneys = [p.money_pre_buy for p in req.players]
     total_money = sum(moneys)
@@ -205,6 +248,13 @@ def simulate_round(req: RoundSimRequest) -> dict[str, Any]:
         other_moneys = [m_val for j, m_val in enumerate(moneys) if j != i]
         teammate_max = max(other_moneys) if other_moneys else 0
         loadout = 4700 if p.has_carried_op else 1000
+        norm_agent = _normalize_agent(p.agent)
+        ag_prior = float(agent_priors.get(norm_agent, overall_prior))
+        p_prior = (
+            float(p.player_op_rate_prior)
+            if p.player_op_rate_prior is not None
+            else float(player_priors.get(p.player_name, overall_prior))
+        )
         rows.append({
             "money_pre_buy": p.money_pre_buy,
             "loadout_pre_buy": loadout,
@@ -230,11 +280,11 @@ def simulate_round(req: RoundSimRequest) -> dict[str, Any]:
             "opp_total_money": req.opp_total_money,
             "opp_loadout_pre_buy": req.opp_total_money,
             "opp_carried_ops": req.opp_carried_ops,
-            "player_op_rate_prior": p.player_op_rate_prior,
-            "player_map_side_op_rate_prior": p.player_op_rate_prior,
-            "team_map_side_op_rate_prior": 0.029,
-            "agent_op_rate_prior": 0.029,
-            "agent": p.agent.lower(),
+            "player_op_rate_prior": p_prior,
+            "player_map_side_op_rate_prior": p_prior,
+            "team_map_side_op_rate_prior": team_prior,
+            "agent_op_rate_prior": ag_prior,
+            "agent": norm_agent,
             "map": m,
             "side": s,
         })

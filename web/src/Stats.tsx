@@ -132,7 +132,7 @@ export default function Stats(props: StatsProps) {
       <h2>Stats</h2>
       {open && <Segments name="Stats mode" value={mode} onChange={setMode} options={[[ 'overview','Overview'],['operator','Operator']]}/>}
       <button className="hide" aria-label={open ? 'Hide stats' : 'Show stats'} aria-expanded={open} onClick={() => setOpen(!open)}>
-        {open ? <>Hide <Icon name="left" size={13}/></> : <><Icon name="stats"/><span>Show stats</span></>}
+        {open ? <>Hide <Icon name="left" size={13}/></> : <><Icon name="stats"/><span>Stats</span></>}
       </button>
     </div>
     {open && (mode === 'operator' ? <Operator {...props}/> : <Overview {...props}/>)}

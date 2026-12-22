@@ -96,9 +96,17 @@ h3 { font-weight: 600; font-size: .9375rem; }
 .legend div { font-size: .6875rem; }
 .sample-note { text-align: right; }
 .sample-note::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; vertical-align: 2px; background: var(--warn); margin-right: 7px; }
-.map-rail { display: flex; align-items: center; min-width: 0; flex-shrink: 0; }
-.rail-track { display: flex; gap: 6px; position: relative; flex: 1; overflow-x: auto; padding-block: 3px; scrollbar-width: none; scroll-behavior: smooth;
-  mask-image: linear-gradient(to right, black calc(100% - 30px), transparent); }
+.maps-bar { flex-shrink: 0; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 16px 12px; }
+.maps-bar-head { display: flex; align-items: center; justify-content: space-between; min-height: 28px; margin-bottom: 6px; }
+.maps-bar-head h2 { font: 600 .9375rem/1.2 var(--display); color: var(--text); }
+.maps-bar.collapsed { padding: 6px 16px; }
+.maps-bar.collapsed .maps-bar-head { justify-content: center; margin-bottom: 0; }
+.maps-bar.collapsed .maps-toggle { width: auto; height: 32px; padding: 0 12px; background: var(--panel2); border-radius: 5px; gap: 6px; color: var(--muted); font-weight: 600; writing-mode: horizontal-tb; }
+.maps-bar.collapsed .maps-toggle svg { transform: none; }
+.maps-bar.collapsed .maps-toggle:hover { color: var(--text); }
+.maps-bar.collapsed .maps-toggle span { display: inline; }
+.map-rail { display: flex; align-items: center; justify-content: center; min-width: 0; flex-shrink: 0; }
+.rail-track { display: flex; justify-content: safe center; gap: 6px; position: relative; flex: 1; overflow-x: auto; padding-block: 3px; scrollbar-width: none; scroll-behavior: smooth; }
 .rail-track button {
   flex: 0 0 98px; height: 80px; border-radius: 6px; position: relative; overflow: hidden;
   background-position: center; background-size: cover; display: flex; align-items: end;
@@ -218,3 +226,35 @@ footer { padding: clamp(13px, 2.5vh, 34px) 24px; text-align: center; color: var(
   .scenario-size .small-n { gap: 3px; }
 }
 .workspace[aria-busy=true] .stage { cursor: progress; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ui-fade-up {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes bar-grow {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  @keyframes backdrop-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .workspace { transition: grid-template-columns 220ms cubic-bezier(.22, 1, .36, 1); }
+  .panel > :not(.panel-heading),
+  .sim,
+  .popover { animation: ui-fade-up 170ms ease-out; }
+  .map-rail { animation: ui-fade-up 180ms ease-out; }
+  .profile[open] { animation: ui-fade-up 180ms ease-out; }
+  .profile[open]::backdrop { animation: backdrop-in 160ms ease-out; }
+
+  .sim-meter i,
+  .driver i b { transform-origin: left; animation: bar-grow 280ms cubic-bezier(.22, 1, .36, 1); transition: width 260ms ease-out; }
+  .split-bar i { transition: width 260ms ease-out; }
+  .scenario,
+  .segments button,
+  .rail-track button,
+  .export,
+  .sim-submit { transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, filter 160ms ease; }
+}

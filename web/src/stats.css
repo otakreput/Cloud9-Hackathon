@@ -11,7 +11,10 @@
 .panel.collapsed { padding: 16px 6px; }
 .collapsed .panel-heading { justify-content: center; }
 .collapsed h2 { display: none; }
-.collapsed .hide { width: 32px; height: 32px; background: var(--panel2); border-radius: 5px; }
+.collapsed .hide { width: 32px; height: auto; padding: 10px 4px; gap: 6px; background: var(--panel2); border-radius: 5px; writing-mode: vertical-rl; }
+.collapsed .hide span { display: inline; font-weight: 600; color: var(--muted); }
+.collapsed .hide:hover span { color: var(--text); }
+.collapsed .hide svg { transform: rotate(90deg); }
 .stats section { margin-top: 16px; }
 .stats section + section { border-top: 1px solid var(--line); padding-top: 14px; }
 .between>span, .stat-note, .scope-note, .series-key { font-size: .75rem; color: var(--muted); }
@@ -70,7 +73,8 @@
 .table-scroll thead { position: sticky; top: 0; background: var(--panel); }
 @media (max-width: 1000px) {
   .workspace:has(.panel.collapsed) { grid-template-columns: 1fr 1fr !important; }
-  .collapsed .hide { width: auto; background: transparent; gap: 8px; }
+  .collapsed .hide { width: auto; padding: 4px 10px; background: transparent; gap: 8px; writing-mode: horizontal-tb; }
+  .collapsed .hide svg { transform: none; }
   .hide span { display: inline; }
   .panel { overflow: auto; max-height: 860px; overscroll-behavior: auto; }
   .panel.collapsed { align-self: stretch; }

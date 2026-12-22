@@ -5,6 +5,8 @@ import type { Index, MapSlice, Scenario, Phase, Side } from './lib/types'
 import { count, percent, phaseName, phases, sideName, sides, type Change, type View } from './lib/view'
 import './scenarios.css'
 
+export type RightTab = 'scenarios' | 'simulator' | 'setplays'
+
 interface Props {
   index: Index
   slice: MapSlice
@@ -14,8 +16,10 @@ interface Props {
   teamPlayers?: MapSlice['op_players']
   open: boolean
   setOpen: (open: boolean) => void
+  tab: RightTab
+  setTab: (tab: RightTab) => void
   simulator: ReactNode
-  switchTab: (simulator: boolean) => void
+  setplays: ReactNode
   spot?: number
   onProfile?: (id: string) => void
 }
@@ -45,7 +49,7 @@ function Advice({ items, phase, min, spot }: {
   </section>
 }
 
-export default function Scenarios({ index, slice, view, change, teamData, teamPlayers, open, setOpen, onProfile, spot, simulator, switchTab }: Props) {
+export default function Scenarios({ index, slice, view, change, teamData, teamPlayers, open, setOpen, onProfile, spot, tab, setTab, simulator, setplays }: Props) {
   const profiled = (player: MapSlice['op_players'][number]) => index.players.some(p => p.has_profile && p.id === player.player_id)
   const pick = (players: MapSlice['op_players']) => players.filter(profiled).sort((a,b) => b.op_rounds - a.op_rounds)[0]
   const player = pick(teamPlayers ?? []) ?? pick(slice.op_players)
@@ -53,15 +57,17 @@ export default function Scenarios({ index, slice, view, change, teamData, teamPl
   return <aside className={'scenarios panel' + (open ? '' : ' collapsed')} aria-label="Op scenarios">
     <div className="panel-heading">
       <h2 className="scenario-tabs">
-        <button aria-pressed={!simulator} onClick={() => switchTab(false)}>Op scenarios</button>
-        <button aria-pressed={!!simulator} onClick={() => switchTab(true)}>Simulator</button>
+        <button aria-pressed={tab === 'scenarios'} onClick={() => setTab('scenarios')}>Op scenarios</button>
+        <button aria-pressed={tab === 'simulator'} onClick={() => setTab('simulator')}>Simulator</button>
+        <button aria-pressed={tab === 'setplays'} onClick={() => setTab('setplays')}>Set-plays</button>
       </h2>
       <button className="hide" aria-label={open ? 'Hide scenarios' : 'Show scenarios'} aria-expanded={open} onClick={() => setOpen(!open)}>
-        {open ? <>Hide <Icon name="right" size={13}/></> : <><Icon name="panels"/><span>Show scenarios</span></>}
+        {open ? <>Hide <Icon name="right" size={13}/></> : <><Icon name="panels"/><span>Scenarios</span></>}
       </button>
     </div>
-    {simulator && <div hidden={!open}>{simulator}</div>}
-    {open && !simulator && <>
+    {tab === 'simulator' && <div hidden={!open}>{simulator}</div>}
+    {tab === 'setplays' && <div hidden={!open}>{setplays}</div>}
+    {open && tab === 'scenarios' && <>
       <div className="grid-labels">{phases.map(phase => <span key={phase}>{phaseName[phase]}</span>)}</div>
       {sides.map((side, row) => <section key={side} className="scenario-row">
         <div className="between"><h3>{sideName[side]}</h3>

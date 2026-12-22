@@ -1,4 +1,5 @@
 export type Side = 'attack' | 'defence';
+export type Layer = 'op' | 'utility' | 'both';
 export type Phase = 'barrier_drop' | 'mid_round' | 'post_plant';   // 0-20 s after barriers / later, before plant / after plant
 export type SliceKey = `${'vct'|'gc'|'all'}_${'2025'|'2026'|'all'}`;  // e.g. "all_2026"
 export interface Stat { value: number; n: number; est?: boolean }    // rates are 0-1
@@ -8,10 +9,11 @@ export type Grid = string;  // base64 of 4096 bytes, 64x64 row-major, 0-255, row
 export interface Index {
   generated_at: string; sample: boolean; min_n: number;   // min_n = 8
   slices: SliceKey[];
-  maps: { id: string; name: string; projection: Projection | null }[];
+  maps: { id: string; name: string; projection: Projection | null; callouts?: Callout[] }[];
   teams: { id: string; name: string; circuit: 'vct' | 'gc'; circuit_est?: boolean; team_files: Record<string /*map*/, Side[]> }[];
   players: { id: string; name: string; team_id: string; has_profile: boolean }[];
 }
+export interface Callout { name: string; u: number; v: number }   // u, v in 0-1 minimap space
 export interface Projection {           // for game-space grids from the API
   bounds: { min_x: number; max_x: number; min_y: number; max_y: number };   // of the 64x64 game grid
   xMultiplier: number; yMultiplier: number; xScalarToAdd: number; yScalarToAdd: number;
@@ -32,7 +34,7 @@ export interface MapSlice {
 }
 export interface Scenario {
   n: number; est?: boolean;
-  position: Grid; sightline: Grid;
+  position: Grid; sightline: Grid; utility?: Grid;
   hotspots: { callout: string | null; share: number; n: number; u: number; v: number }[];  // u, v in 0-1 minimap space
 }
 

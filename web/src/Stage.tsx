@@ -2,23 +2,23 @@ import { useEffect, useRef, useState } from 'react'
 import { Estimate, Icon, Popover, SampleSize } from './Controls'
 import { paintMap } from './lib/paint'
 import { credit, percent } from './lib/view'
-import type { Index, Scenario } from './lib/types'
+import type { Index, Layer, Scenario } from './lib/types'
 
-interface MapProps { map: string; scenario: Scenario; low: boolean; small?: boolean }
+interface MapProps { map: string; scenario: Scenario; low: boolean; small?: boolean; layer?: Layer }
 
-export function Heatmap({ map, scenario, low, small = false }: MapProps) {
+export function Heatmap({ map, scenario, low, small = false, layer = 'op' }: MapProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const target = canvas.current!
     const image = new Image()
     delete target.dataset.rendered
     image.onload = () => {
-      paintMap(target, image, scenario, low, small)
+      paintMap(target, image, scenario, low, small, layer)
       target.dataset.rendered = map
     }
     image.src = '/assets/maps/' + map + '.png'
     return () => { image.onload = null }
-  }, [map, scenario, low, small])
+  }, [map, scenario, low, small, layer])
   const size = small ? 176 : 1120
   return <canvas ref={canvas} id={small ? undefined : 'scout-map'} width={size} height={size}
     aria-hidden={small} aria-label={map + ' Operator positions and sightlines'}/>
@@ -66,12 +66,22 @@ interface StageProps {
   scenario: Scenario
   subtitle: string
   simulated: boolean
+  layer: Layer
+  adviceOpen: boolean
   spot?: number
   inspect: (spot: number) => void
   select: (id: string) => void
 }
 
-export default function Stage({ map, index, scenario, subtitle, select, simulated, spot, inspect }: StageProps) {
+export default function Stage({ map, index, scenario, subtitle, select, simulated, layer, adviceOpen, spot, inspect }: StageProps) {
+  const [mapsOpen, setMapsOpen] = useState(true)
+  const legendLabel = simulated
+    ? 'Simulated danger'
+    : layer === 'utility'
+      ? 'Sentinel utility density'
+      : layer === 'both'
+        ? 'Op + Sentinel utility'
+        : 'Op kill density'
   return <main className="stage" id="map-view">
     <div className="stage-heading">
       <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -82,27 +92,41 @@ export default function Stage({ map, index, scenario, subtitle, select, simulate
     </div>
     <div className="plot">
       <div className="board">
-        <Heatmap map={map.id} scenario={scenario} low={scenario.n < index.min_n}/>
-        {scenario.hotspots.map(({ u, v, share, n, callout }, i) =>
+        <Heatmap map={map.id} scenario={scenario} low={scenario.n < index.min_n} layer={simulated ? 'op' : layer}/>
+        {(simulated || layer !== 'utility') && scenario.hotspots.map(({ u, v, share, n, callout }, i) =>
           <button key={i} type="button" className={'hotspot' + (u > .55 ? ' left-tip' : '') + (v < .32 ? ' under-tip' : '')}
-            aria-pressed={spot === i} aria-label={(callout ?? 'Zone') + ', ' + percent(share) + ' of Op kills, n ' + n}
+            aria-pressed={spot === i}
+            aria-label={(callout ?? 'Zone') + ', ' + percent(share) + (simulated ? ' of simulated danger' : ' of Op kills, n ' + n)}
             style={{ left: u * 100 + '%', top: v * 100 + '%' }}
             onClick={() => inspect(i)}>
             <span className="target-ring"/>
             <span className="spot-tip" role="tooltip">
               <strong>{callout ?? 'Zone'} {scenario.est && <Estimate/>}</strong>
-              <span>{percent(share)} of Op kills</span>
-              <SampleSize n={n} min={index.min_n}/>
-              <span className="spot-link">Show counter-Op advice <Icon name="right" size={13}/></span>
+              {simulated
+                ? <><span>{percent(share)} of simulated danger</span><span className="spot-link">Danger zone <Icon name="right" size={13}/></span></>
+                : <>
+                  <span>{percent(share)} of Op kills</span>
+                  <SampleSize n={n} min={index.min_n}/>
+                  {!adviceOpen && <span className="spot-link">Show counter-Op advice <Icon name="right" size={13}/></span>}
+                </>}
             </span>
           </button>)}
       </div>
     </div>
     <div className="map-info">
-      <div className="legend"><span>{simulated ? 'Simulated danger' : 'Op kill density'}</span><i/><div className="flex justify-between"><span>Low</span><span>High</span></div></div>
+      <div className="legend"><span>{legendLabel}</span><i/><div className="flex justify-between"><span>Low</span><span>High</span></div></div>
       {index.sample && <SampleNote/>}
     </div>
-    <MapRail maps={index.maps} current={map.id} select={select}/>
+    <section className={'maps-bar' + (mapsOpen ? '' : ' collapsed')} aria-label="Maps">
+      <div className="maps-bar-head">
+        {mapsOpen && <h2>Maps</h2>}
+        <button type="button" className="hide maps-toggle" aria-label={mapsOpen ? 'Hide maps' : 'Show maps'}
+          aria-expanded={mapsOpen} onClick={() => setMapsOpen(!mapsOpen)}>
+          {mapsOpen ? <>Hide <Icon name="down" size={13}/></> : <><Icon name="panels" size={14}/><span>Maps</span></>}
+        </button>
+      </div>
+      {mapsOpen && <MapRail maps={index.maps} current={map.id} select={select}/>}
+    </section>
     <footer>{credit}</footer>
   </main>
 }

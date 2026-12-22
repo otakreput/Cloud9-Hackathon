@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Icon, Popover, Segments } from './Controls'
 import { exportView, type ExportInfo } from './lib/export'
 import { sliceKey } from './lib/data'
-import type { Index, SliceKey } from './lib/types'
+import type { Index, Layer, SliceKey } from './lib/types'
 import type { Change, View } from './lib/view'
 
 interface Props {
@@ -10,9 +10,12 @@ interface Props {
   available: SliceKey[]
   view: View
   change: Change
+  layer: Layer
+  setLayer: (layer: Layer) => void
+  hasUtility: boolean
 }
 
-function Opponent({ index, view, change }: Omit<Props, 'available'>) {
+function Opponent({ index, view, change }: Pick<Props, 'index' | 'view' | 'change'>) {
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const [filter, setFilter] = useState('')
@@ -75,7 +78,7 @@ function ExportMenu({ info }: { info: ExportInfo }) {
   </div>
 }
 
-export default function Header({ index, available, view, change, report }: Props & { report: ExportInfo }) {
+export default function Header({ index, available, view, change, layer, setLayer, hasUtility, report }: Props & { report: ExportInfo }) {
   const [filters, setFilters] = useState(false)
   return <header className="toolbar">
     <div className="brand"><img src="/mark.svg" width="20" height="20" alt="" />Operator Scout</div>
@@ -94,8 +97,8 @@ export default function Header({ index, available, view, change, report }: Props
         <Segments name="Side" value={view.side} options={[[ 'attack','Attack'],['defence','Defence']]} onChange={side => change({ side })}/>
       </div>
       <div className="filter"><span>Layer</span>
-        <Segments name="Layer" value="op" options={[[ 'op','Op'],['utility','Utility'],['both','Both']]}
-          disabled={v => v !== 'op'} onChange={() => {}}/>
+        <Segments<Layer> name="Layer" value={hasUtility ? layer : 'op'} options={[['op', 'Op'], ['utility', 'Utility'], ['both', 'Both']]}
+          disabled={v => v !== 'op' && !hasUtility} onChange={setLayer}/>
       </div>
     </div>
     <ExportMenu info={report}/>
